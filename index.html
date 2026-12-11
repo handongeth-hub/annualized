@@ -1,0 +1,468 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<title>消灭生存焦虑系统</title>
+<style>
+  :root{
+    --bg:#0a0d12; --panel:#12161e; --panel2:#161c26; --line:#232b38;
+    --text:#e8ecf3; --muted:#8b96a8; --faint:#5d6879;
+    --green:#2ebd85; --red:#f6465d; --amber:#e8b23a; --blue:#5b9cf5;
+    --radius:16px;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0}
+  body{
+    background:var(--bg); color:var(--text);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+    font-variant-numeric:tabular-nums;
+    line-height:1.45;
+  }
+  .wrap{max-width:760px;margin:0 auto;padding:20px 16px 40px}
+  header{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin:4px 2px 16px}
+  h1{font-size:20px;font-weight:650;margin:0;letter-spacing:.02em}
+  .live{display:flex;align-items:center;gap:6px;color:var(--muted);font-size:12px;white-space:nowrap}
+  .dot{width:7px;height:7px;border-radius:50%;background:var(--green);box-shadow:0 0 0 0 rgba(46,189,133,.5);animation:pulse 2.4s infinite}
+  .dot.stale{background:var(--amber);animation:none}
+  @keyframes pulse{0%{box-shadow:0 0 0 0 rgba(46,189,133,.45)}70%{box-shadow:0 0 0 7px rgba(46,189,133,0)}100%{box-shadow:0 0 0 0 rgba(46,189,133,0)}}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:18px}
+  .hero{padding:22px 18px 18px;background:linear-gradient(160deg,var(--panel2),var(--panel) 62%)}
+  .label{color:var(--muted);font-size:13px}
+  .hero-num{font-size:56px;font-weight:720;letter-spacing:-.02em;line-height:1.08;margin:2px 0 2px}
+  .hero-sub{color:var(--muted);font-size:13px}
+  .hero-sub b{color:var(--text);font-weight:600}
+  .grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-top:10px}
+  .stat{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:14px 14px 12px;min-width:0}
+  .stat .v{font-size:21px;font-weight:680;letter-spacing:-.01em;margin-top:3px;white-space:nowrap}
+  .stat .s{color:var(--faint);font-size:11.5px;margin-top:2px}
+  .up{color:var(--green)} .down{color:var(--red)} .flat{color:var(--text)}
+  h2{font-size:15px;font-weight:650;margin:26px 2px 10px}
+  .windows{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .win{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:15px 16px 13px}
+  .win .t{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+  .win .name{font-size:14px;font-weight:600}
+  .win .sample{color:var(--faint);font-size:11.5px;text-align:right}
+  .win .ann{font-size:30px;font-weight:710;letter-spacing:-.015em;margin:6px 0 0;line-height:1.15}
+  .win .ann small{font-size:12px;color:var(--muted);font-weight:500;margin-left:5px;letter-spacing:0}
+  .win .raw{color:var(--muted);font-size:12.5px;margin-top:4px}
+  .tabs{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 12px}
+  .tab{
+    appearance:none;border:1px solid var(--line);background:transparent;color:var(--muted);
+    font:inherit;font-size:13px;padding:7px 13px;border-radius:999px;cursor:pointer;
+  }
+  .tab[aria-selected="true"]{background:var(--text);color:#0a0d12;border-color:var(--text);font-weight:620}
+  .chart-card{padding:16px 10px 8px}
+  .chart-head{display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:0 8px 6px}
+  .chart-title{font-size:14px;font-weight:620}
+  .chart-now{font-size:14px;font-weight:650}
+  .chart-note{color:var(--faint);font-size:11.5px;padding:0 8px 8px}
+  .chart-box{position:relative}
+  svg{display:block;width:100%;height:auto;touch-action:pan-y}
+  .tip{
+    position:absolute;pointer-events:none;background:#1d2532;border:1px solid var(--line);
+    border-radius:9px;padding:6px 9px;font-size:12px;color:var(--text);white-space:nowrap;
+    transform:translate(-50%,-130%);opacity:0;transition:opacity .12s;z-index:3;
+  }
+  .tip .d{color:var(--muted);font-size:11px}
+  .life{padding:18px 18px 14px}
+  .life-row{margin:0 0 16px}
+  .life-row:last-of-type{margin-bottom:10px}
+  .life-t{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+  .life-name{font-size:14px;font-weight:620}
+  .life-years{font-size:22px;font-weight:710;letter-spacing:-.01em}
+  .life-years small{font-size:12px;color:var(--muted);font-weight:500;margin-left:3px}
+  .bar{height:6px;border-radius:999px;background:var(--line);margin:9px 0 7px;overflow:hidden}
+  .bar i{display:block;height:100%;border-radius:999px;background:var(--green);min-width:3px}
+  .life-s{color:var(--muted);font-size:12.5px}
+  .life-note{color:var(--faint);font-size:12px;line-height:1.7;margin:4px 0 0}
+  footer{color:var(--faint);font-size:12px;line-height:1.7;margin:26px 4px 0}
+  footer p{margin:0 0 6px}
+  .updated{color:var(--faint);font-size:12px;margin:14px 4px 0}
+  .warn{color:var(--amber)}
+  .state{padding:64px 20px;text-align:center;color:var(--muted)}
+  .spinner{width:30px;height:30px;margin:0 auto 16px;border-radius:50%;border:3px solid var(--line);border-top-color:var(--green);animation:spin .9s linear infinite}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  .retry{
+    appearance:none;margin-top:18px;border:1px solid var(--line);background:var(--panel2);color:var(--text);
+    font:inherit;font-size:14px;padding:10px 22px;border-radius:999px;cursor:pointer;
+  }
+  .motto{margin:0 2px 20px;padding:2px 0 2px 14px;border-left:2px solid var(--green);color:var(--muted);font-size:14.5px;line-height:1.85;letter-spacing:.01em}
+  .creed{padding:22px 20px 18px}
+  .creed p{margin:0 0 14px;font-size:15px;line-height:1.95;color:var(--text);letter-spacing:.01em}
+  .creed p.dim{color:var(--muted)}
+  .creed p.core{font-size:16.5px;font-weight:650;line-height:1.8}
+  .creed p:last-child{margin-bottom:2px}
+  .hidden{display:none!important}
+  @media (max-width:430px){
+    .hero-num{font-size:48px}
+    .stat .v{font-size:18px}
+    .stat{padding:12px 11px 10px}
+    .label{font-size:12px}
+    .win .ann{font-size:26px}
+  }
+  @media (min-width:640px){
+    .windows{grid-template-columns:repeat(4,1fr)}
+    .win .ann{font-size:26px}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>消灭生存焦虑系统</h1>
+    <div class="live"><span class="dot" id="liveDot"></span><span id="liveText">连接中</span></div>
+  </header>
+  <p class="motto">复利的真正意义，不是让你在未来拥有更多的钱，而是让你不必为了未来的钱，牺牲今天的人生。</p>
+
+  <div id="loading" class="state">
+    <div class="spinner"></div>
+    <div>正在读取实时数据…</div>
+  </div>
+
+  <div id="fatal" class="state hidden">
+    <div>实时数据暂时读不到，可能是网络问题。</div>
+    <button class="retry" id="retryBtn" type="button">重新加载</button>
+  </div>
+
+  <main id="app" class="hidden">
+    <section class="card hero">
+      <div class="label">自建仓以来年化</div>
+      <div class="hero-num" id="heroAnn">—</div>
+      <div class="hero-sub" id="heroSub"></div>
+    </section>
+
+    <section class="grid3">
+      <div class="stat">
+        <div class="label">近 7 天年化</div>
+        <div class="v" id="stat7d">—</div>
+        <div class="s" id="stat7dSub"></div>
+      </div>
+      <div class="stat">
+        <div class="label">近 24 小时年化</div>
+        <div class="v" id="stat24h">—</div>
+        <div class="s" id="stat24hSub"></div>
+      </div>
+      <div class="stat">
+        <div class="label">已运行</div>
+        <div class="v" id="statDays">—</div>
+        <div class="s" id="statDaysSub"></div>
+      </div>
+    </section>
+
+    <h2>各窗口年化</h2>
+    <section class="windows" id="windows"></section>
+
+    <h2>过往走势</h2>
+    <div class="tabs" id="tabs" role="tablist"></div>
+    <section class="card chart-card">
+      <div class="chart-head">
+        <div class="chart-title" id="chartTitle"></div>
+        <div class="chart-now" id="chartNow"></div>
+      </div>
+      <div class="chart-note" id="chartNote"></div>
+      <div class="chart-box" id="chartBox">
+        <div class="tip" id="tip"></div>
+      </div>
+    </section>
+
+    <h2>设计寿命</h2>
+    <section class="card life">
+      <div class="life-t" style="padding:4px 0 14px;border-bottom:1px solid var(--line)"><span class="life-name">托管账户设计寿命</span><span class="life-years">30<small>年</small></span></div>
+      <div class="life-t" style="padding:14px 0 4px"><span class="life-name">策略设计寿命</span><span class="life-years">10<small>年</small></span></div>
+    </section>
+
+    <h2>系统哲学</h2>
+    <section class="card creed">
+      <p>我们不应该把一生的幸福都抵押给未来。</p>
+      <p class="dim">人生最稀缺的资源不是金钱，而是时间。财富可以通过复利不断增长，但年轻、精力、体验世界的能力，却无法通过复利重新获得。</p>
+      <p class="dim">因此，我们要建立一个足够长期、足够稳定的资本系统，让资本承担未来财富增长的责任。</p>
+      <p>我们不必等到财富积累完成，才开始享受人生。</p>
+      <p class="core">让未来继续复利，让现在开始幸福。</p>
+      <p class="core">钱负责未来，人负责现在。</p>
+      <p class="dim">我们追求的不是一生结束时拥有最多的钱，而是在拥有长期财务安全的同时，没有浪费本该属于自己的人生。</p>
+      <p>复利的真正意义，不是让你在未来拥有更多的钱，而是让你不必为了未来的钱，牺牲今天的人生。</p>
+    </section>
+
+    <div class="updated" id="updated"></div>
+
+    <footer>
+      <p><b style="color:var(--muted)">口径</b>　时间加权收益：把每一段的真实涨跌链式相乘，中途加钱、取钱都不算收益，只算钱在场期间实际赚了或亏了多少，再按实际天数折算成年化。</p>
+      <p>短窗口年化波动很大：24 小时年化只是把这一天的速度放大到一年看，不是承诺收益。账户运行时间越短，年化数字越容易跳。</p>
+      <p>过往表现不代表未来。本页只展示数据，不构成任何投资建议。</p>
+      <p style="margin-top:14px"><b style="color:var(--muted)">联系邮箱</b>　<a href="mailto:handongeth@gmail.com" style="color:var(--muted);text-decoration:none;border-bottom:1px dotted var(--faint)">handongeth@gmail.com</a></p>
+    </footer>
+  </main>
+</div>
+
+<script>
+"use strict";
+
+/* ---------- 数据 ----------
+   只查自己的中间层，拿到的是算好的百分比和天数。
+   这个文件里没有账户地址，没有任何金额。 */
+var API_URL = "https://annualized-data.handongeth.workers.dev/";
+
+function fetchData() {
+  var ctrl = ("AbortController" in window) ? new AbortController() : null;
+  var timer = ctrl ? setTimeout(function () { ctrl.abort(); }, 15000) : null;
+  return fetch(API_URL, {
+    method: "GET",
+    signal: ctrl ? ctrl.signal : undefined
+  }).then(function (res) {
+    if (timer) clearTimeout(timer);
+    if (!res.ok) throw new Error("http " + res.status);
+    return res.json();
+  }).then(function (d) {
+    if (!d || !d.ok || !d.windows || !d.windows.since) throw new Error("bad data");
+    return d;
+  }).catch(function (e) {
+    if (timer) clearTimeout(timer);
+    throw e;
+  });
+}
+
+/* ---------- 格式化 ---------- */
+function fmtPct(x, digits) {
+  if (x === null || x === undefined || !isFinite(x)) return "—";
+  var d = (digits === undefined) ? 2 : digits;
+  return (x > 0 ? "+" : "") + (x * 100).toFixed(d) + "%";
+}
+function fmtSample(days) {
+  if (days < 2) return "样本 " + (days * 24).toFixed(1) + " 小时";
+  return "样本 " + days.toFixed(1) + " 天";
+}
+function cls(x) { return x > 0 ? "up" : (x < 0 ? "down" : "flat"); }
+function pad(n) { return (n < 10 ? "0" : "") + n; }
+function fmtDate(t) { var d = new Date(t); return pad(d.getMonth() + 1) + "-" + pad(d.getDate()); }
+function fmtDateTime(t) {
+  var d = new Date(t);
+  return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()) +
+         " " + pad(d.getHours()) + ":" + pad(d.getMinutes());
+}
+function el(id) { return document.getElementById(id); }
+
+/* ---------- 图表（内联 SVG，无任何外部库） ---------- */
+var CHARTS = [
+  { key: "cumAnn",  name: "累计年化",     note: "自建仓以来的年化，随时间怎么变（建仓满 1 天后起画）",
+    fmt: function (y) { return fmtPct(y); }, pct: true },
+  { key: "roll7",   name: "滚动 7 天年化", note: "每个点都是它往前 7 天的速度，折算成年化",
+    fmt: function (y) { return fmtPct(y); }, pct: true }
+];
+var chartData = {};
+var activeChart = "cumAnn";
+
+function niceTicks(min, max, n) {
+  if (min === max) { min -= Math.abs(min || 1) * 0.05 + 0.0001; max += Math.abs(max || 1) * 0.05 + 0.0001; }
+  var span = max - min, step = Math.pow(10, Math.floor(Math.log10(span / n)));
+  var err = (span / n) / step;
+  if (err >= 7.5) step *= 10; else if (err >= 3.5) step *= 5; else if (err >= 1.5) step *= 2;
+  var lo = Math.floor(min / step) * step, hi = Math.ceil(max / step) * step, ticks = [];
+  for (var v = lo; v <= hi + step * 1e-9; v += step) ticks.push(v);
+  return { lo: lo, hi: hi, ticks: ticks, step: step };
+}
+
+function renderChart() {
+  var def = CHARTS.filter(function (c) { return c.key === activeChart; })[0];
+  var data = chartData[activeChart] || [];
+  el("chartTitle").textContent = def.name;
+  el("chartNote").textContent = def.note;
+  var box = el("chartBox");
+  var old = box.querySelector("svg");
+  if (old) old.remove();
+  Array.prototype.slice.call(box.querySelectorAll("div")).forEach(function (d) {
+    if (d.id !== "tip") d.remove();
+  });
+  el("tip").style.opacity = 0;
+
+  if (data.length < 2) {
+    el("chartNow").textContent = "";
+    box.insertAdjacentHTML("beforeend",
+      '<div style="padding:44px 12px;text-align:center;color:var(--faint);font-size:13px">数据还不够，过几天再看这条线。</div>');
+    return;
+  }
+
+  var last = data[data.length - 1];
+  el("chartNow").textContent = def.fmt(last.y);
+  el("chartNow").className = "chart-now " + cls(last.y);
+
+  var W = 720, H = 300, L = 62, R = 14, T = 14, B = 30;
+  var t0 = data[0].t, t1 = last.t;
+  var ys = data.map(function (d) { return d.y; });
+  var min = Math.min.apply(null, ys), max = Math.max.apply(null, ys);
+  min = Math.min(min, 0); max = Math.max(max, 0);
+  var padY = (max - min) * 0.08 || Math.abs(max || 1) * 0.05;
+  var sc = niceTicks(min - padY * 0.4, max + padY * 0.4, 4);
+  function X(t) { return L + (t1 === t0 ? 0.5 : (t - t0) / (t1 - t0)) * (W - L - R); }
+  function Y(y) { return T + (1 - (y - sc.lo) / (sc.hi - sc.lo)) * (H - T - B); }
+
+  var color = last.y < 0 ? "#f6465d" : "#2ebd85";
+  var s = [];
+  s.push('<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + def.name + '">');
+  s.push('<defs><linearGradient id="fill" x1="0" y1="0" x2="0" y2="1">' +
+         '<stop offset="0" stop-color="' + color + '" stop-opacity="0.22"/>' +
+         '<stop offset="1" stop-color="' + color + '" stop-opacity="0"/></linearGradient></defs>');
+
+  sc.ticks.forEach(function (v) {
+    var y = Y(v), zero = Math.abs(v) < sc.step * 1e-9;
+    s.push('<line x1="' + L + '" x2="' + (W - R) + '" y1="' + y + '" y2="' + y +
+           '" stroke="' + (zero ? "#39445a" : "#1c232f") + '" stroke-width="1"/>');
+    var lbl = (v * 100).toFixed(Math.abs(v * 100) < 10 && sc.step < 0.01 ? 1 : 0) + "%";
+    s.push('<text x="' + (L - 8) + '" y="' + (y + 4) + '" text-anchor="end" font-size="12" fill="#5d6879">' + lbl + '</text>');
+  });
+
+  var nTicks = 5;
+  for (var i = 0; i < nTicks; i++) {
+    var t = t0 + (t1 - t0) * i / (nTicks - 1);
+    var anchor = i === 0 ? "start" : (i === nTicks - 1 ? "end" : "middle");
+    s.push('<text x="' + X(t) + '" y="' + (H - 8) + '" text-anchor="' + anchor +
+           '" font-size="12" fill="#5d6879">' + fmtDate(t) + '</text>');
+  }
+
+  var line = data.map(function (d, i) {
+    return (i ? "L" : "M") + X(d.t).toFixed(1) + " " + Y(d.y).toFixed(1);
+  }).join(" ");
+  var baseY = Y(Math.max(sc.lo, Math.min(sc.hi, 0)));
+  s.push('<path d="' + line + ' L' + X(t1).toFixed(1) + ' ' + baseY + ' L' + X(t0).toFixed(1) + ' ' + baseY +
+         ' Z" fill="url(#fill)" stroke="none"/>');
+  s.push('<path d="' + line + '" fill="none" stroke="' + color + '" stroke-width="2.2" ' +
+         'stroke-linejoin="round" stroke-linecap="round"/>');
+
+  s.push('<circle cx="' + X(last.t) + '" cy="' + Y(last.y) + '" r="4" fill="' + color + '"/>');
+  s.push('<g id="cursor" style="opacity:0"><line y1="' + T + '" y2="' + (H - B) +
+         '" stroke="#39445a" stroke-width="1"/><circle r="4.5" fill="#e8ecf3" stroke="#0a0d12" stroke-width="1.6"/></g>');
+  s.push('</svg>');
+  box.insertAdjacentHTML("beforeend", s.join(""));
+
+  /* 悬停 / 触摸读数 */
+  var svg = box.querySelector("svg"), cur = svg.querySelector("#cursor"), tip = el("tip");
+  function onMove(ev) {
+    var rect = svg.getBoundingClientRect();
+    var cx = (ev.touches ? ev.touches[0].clientX : ev.clientX);
+    var vx = (cx - rect.left) / rect.width * W;
+    var best = data[0], bd = Infinity;
+    data.forEach(function (d) { var dd = Math.abs(X(d.t) - vx); if (dd < bd) { bd = dd; best = d; } });
+    cur.style.opacity = 1;
+    var ln = cur.querySelector("line"), dot = cur.querySelector("circle");
+    ln.setAttribute("x1", X(best.t)); ln.setAttribute("x2", X(best.t));
+    dot.setAttribute("cx", X(best.t)); dot.setAttribute("cy", Y(best.y));
+    tip.innerHTML = '<div class="d">' + fmtDateTime(best.t) + '</div><b>' + def.fmt(best.y) + '</b>';
+    tip.style.left = Math.max(56, Math.min(rect.width - 56, X(best.t) / W * rect.width)) + "px";
+    tip.style.top = (Y(best.y) / H * rect.height) + "px";
+    tip.style.opacity = 1;
+  }
+  function onLeave() { cur.style.opacity = 0; tip.style.opacity = 0; }
+  svg.addEventListener("pointermove", onMove);
+  svg.addEventListener("pointerdown", onMove);
+  svg.addEventListener("pointerleave", onLeave);
+}
+
+function buildTabs() {
+  el("tabs").innerHTML = CHARTS.map(function (c) {
+    return '<button type="button" class="tab" role="tab" data-key="' + c.key + '" aria-selected="' +
+           (c.key === activeChart) + '">' + c.name + '</button>';
+  }).join("");
+  Array.prototype.forEach.call(el("tabs").querySelectorAll(".tab"), function (b) {
+    b.addEventListener("click", function () {
+      activeChart = b.getAttribute("data-key");
+      buildTabs(); renderChart();
+    });
+  });
+}
+
+/* ---------- 渲染 ---------- */
+var hasData = false, inFlight = false, lastOkAt = null;
+
+function render(d) {
+  var since = d.windows.since;
+  var w24 = d.windows.h24;
+  var w7  = d.windows.d7;
+  var w30 = d.windows.d30 || since;
+  /* 账户未满 30 天时如实标注，不假装满 30 天 */
+  var young = since.days < 30;
+
+  el("heroAnn").textContent = fmtPct(since.ann);
+  el("heroAnn").className = "hero-num " + cls(since.ann);
+  el("heroSub").innerHTML = "期间真实涨跌 <b>" + fmtPct(since.twr) + "</b>（未年化） · 时间加权口径";
+
+  el("stat7d").textContent = w7 ? fmtPct(w7.ann) : "—";
+  el("stat7d").className = "v " + (w7 ? cls(w7.ann) : "flat");
+  el("stat7dSub").textContent = w7 ? "期间 " + fmtPct(w7.twr) : "";
+  el("stat24h").textContent = w24 ? fmtPct(w24.ann) : "—";
+  el("stat24h").className = "v " + (w24 ? cls(w24.ann) : "flat");
+  el("stat24hSub").textContent = w24 ? "期间 " + fmtPct(w24.twr) : "";
+  el("statDays").textContent = since.days.toFixed(1) + " 天";
+  el("statDaysSub").textContent = "自 " + fmtDateTime(d.startAt).slice(0, 10) + " 起";
+
+
+  var wins = [
+    { name: "近 24 小时", r: w24, note: w24 ? fmtSample(w24.days) : "" },
+    { name: "近 7 天",    r: w7,  note: w7 ? fmtSample(w7.days) : "" },
+    { name: "近 30 天",   r: w30, note: young ? "未满 30 天 · 实际 " + since.days.toFixed(1) + " 天"
+                                              : fmtSample(w30.days) },
+    { name: "自建仓以来", r: since, note: fmtSample(since.days) }
+  ];
+  el("windows").innerHTML = wins.map(function (w) {
+    if (!w.r) return '<div class="win"><div class="t"><span class="name">' + w.name +
+                     '</span></div><div class="ann flat">—</div><div class="raw">数据不足</div></div>';
+    return '<div class="win">' +
+      '<div class="t"><span class="name">' + w.name + '</span><span class="sample">' + w.note + '</span></div>' +
+      '<div class="ann ' + cls(w.r.ann) + '">' + fmtPct(w.r.ann) + '<small>年化</small></div>' +
+      '<div class="raw">期间真实涨跌 ' + fmtPct(w.r.twr) + '</div></div>';
+  }).join("");
+
+  function toXY(a) {
+    return (a || []).map(function (p) { return { t: p[0], y: p[1] }; });
+  }
+  chartData = {
+    cumAnn: toXY(d.charts && d.charts.cumAnn),
+    roll7:  toXY(d.charts && d.charts.roll7)
+  };
+  renderChart();
+
+  hasData = true;
+  lastOkAt = new Date();
+  el("loading").classList.add("hidden");
+  el("fatal").classList.add("hidden");
+  el("app").classList.remove("hidden");
+  el("liveDot").classList.remove("stale");
+  el("liveText").textContent = "实时";
+  el("updated").textContent = "最后更新 " + fmtDateTime(lastOkAt.getTime()) + ":" + pad(lastOkAt.getSeconds()) +
+                              " · 每 60 秒自动刷新";
+}
+
+function refresh() {
+  if (inFlight) return;
+  inFlight = true;
+  fetchData().then(render).catch(function () {
+    if (hasData) {
+      /* 刷新失败：留着上次的数据，只小声标一句 */
+      el("liveDot").classList.add("stale");
+      el("liveText").textContent = "更新暂停";
+      el("updated").innerHTML = "最后更新 " + fmtDateTime(lastOkAt.getTime()) + ":" + pad(lastOkAt.getSeconds()) +
+        ' · <span class="warn">本次刷新没连上，显示的是上次数据，稍后自动重试</span>';
+    } else {
+      el("loading").classList.add("hidden");
+      el("fatal").classList.remove("hidden");
+      el("liveDot").classList.add("stale");
+      el("liveText").textContent = "未连接";
+    }
+  }).then(function () { inFlight = false; });
+}
+
+el("retryBtn").addEventListener("click", function () {
+  el("fatal").classList.add("hidden");
+  el("loading").classList.remove("hidden");
+  refresh();
+});
+
+buildTabs();
+refresh();
+setInterval(refresh, 60000);
+document.addEventListener("visibilitychange", function () {
+  if (!document.hidden) refresh();
+});
+</script>
+</body>
+</html>
